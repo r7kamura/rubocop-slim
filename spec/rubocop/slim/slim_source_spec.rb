@@ -103,6 +103,52 @@ RSpec.describe RuboCop::Slim::SlimSource do
     )
   end
 
+  it 'respects directives in Slim comments' do
+    expect(
+      inspect_template(<<~SLIM, '--only', 'Style/StringLiterals')
+        = "a"
+        / rubocop:disable Style/StringLiterals
+        - if b
+          = "c"
+        / rubocop:enable Style/StringLiterals
+        - else
+          = "d"
+          / rubocop:disable Style/StringLiterals
+          = "e"
+          / rubocop:enable Style/StringLiterals
+        = "f"
+      SLIM
+    ).to eq(
+      [
+        '1:3 Style/StringLiterals',
+        '7:5 Style/StringLiterals',
+        '11:3 Style/StringLiterals'
+      ]
+    )
+  end
+
+  it 'does not respect text like directives' do
+    expect(
+      inspect_template(<<~SLIM)
+        javascript:
+          / rubocop:disable Style/StringLiterals
+        | / rubocop:disable Style/StringLiterals
+        /! rubocop:disable Style/StringLiterals
+        = "a"
+      SLIM
+    ).to eq(['5:3 Style/StringLiterals'])
+  end
+
+  it 'reports unnecessary directives in Slim comments without changing them' do
+    template = <<~SLIM
+      / rubocop:disable Style/StringLiterals
+      = a
+      / rubocop:enable Style/StringLiterals
+    SLIM
+    expect(inspect_template(template)).to include('1:1 Lint/RedundantCopDisableDirective')
+    expect(autocorrect(template)).to eq(template)
+  end
+
   it 'respects directives after a block' do
     expect(
       inspect_template(<<~SLIM)

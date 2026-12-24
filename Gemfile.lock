@@ -4,7 +4,7 @@ PATH
     rubocop-slim (0.4.0)
       lint_roller (>= 1.1)
       rubocop (>= 1.72.1)
-      slimi (~> 0.7)
+      slimi (~> 0.11)
 
 GEM
   remote: https://rubygems.org/
@@ -86,7 +86,7 @@ GEM
       activesupport
       lint_roller (>= 1.1)
       rubocop (>= 1.72.1)
-    slimi (0.10.0)
+    slimi (0.11.0)
       temple
       thor
       tilt

@@ -8,6 +8,7 @@ module RuboCop
     class RubyGenerator
       BLOCK_REGEXP = ::Slimi::Filters::EndInserter::Expression::IF_REGEXP
       BRANCH_REGEXP = ::Slimi::Filters::EndInserter::Expression::ELSE_REGEXP
+      DIRECTIVE_REGEXP = /\A\s*rubocop:/
       OUTPUT_BLOCK_REGEXP = ::Slimi::Filters::Output::IF_REGEXP
       WITHOUT_DO_REGEXP = ::Slimi::Filters::DoInserter::VALID_RUBY_LINE_REGEXP
 
@@ -42,6 +43,7 @@ module RuboCop
       )
         @template = template
         @chunks = []
+        @directives = []
         @insertions = []
         @unsafe_comments = []
         walk(Interpolation.new.call(::Slimi::Parser.new(file: path).call(template)))
@@ -56,6 +58,7 @@ module RuboCop
       def blanked_template
         result = @template.gsub(/[^\n]/, ' ')
         @chunks.each { |begin_, end_| result[begin_...end_] = @template[begin_...end_] }
+        @directives.each { |begin_, text| result[begin_, text.length + 1] = "##{text}" }
         result
       end
 
@@ -130,6 +133,10 @@ module RuboCop
         end
       end
 
+      def walk_comment(node)
+        @directives << [node[2] - 1, node[4]] if node[4].match?(DIRECTIVE_REGEXP)
+      end
+
       def walk_embedded_ruby(node)
         lines = node[3].grep(::Array).select { |child| child[1] == :interpolate }
         return if lines.empty?
@@ -141,6 +148,8 @@ module RuboCop
       def walk_multi(nodes)
         block_index = nil
         nodes.each do |node|
+          next walk_comment(node) if node[0..1] == %i[slimi comment]
+
           inner = node[0..1] == %i[slimi position] ? node[4] : node
           control = inner[0..1] == %i[slimi control]
           if block_index && inner[0] != :newline && !(control && inner[2].match?(BRANCH_REGEXP))
