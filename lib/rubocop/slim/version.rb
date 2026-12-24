@@ -2,6 +2,6 @@
 
 module RuboCop
   module Slim
-    VERSION = '0.4.0'
+    VERSION = File.read(File.expand_path('../../../VERSION', __dir__)).strip.freeze
   end
 end
