@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'rubocop'
+require 'slimi'
 
 module RuboCop
   module Slim
@@ -15,9 +16,18 @@ module RuboCop
           [
             {
               offset: 0,
-              processed_source: SlimSource.new(processed_source)
+              processed_source: slim_source(processed_source)
             }
           ]
+        end
+
+        private
+
+        # @return [RuboCop::ProcessedSource]
+        def slim_source(processed_source)
+          SlimSource.new(processed_source)
+        rescue ::Slimi::Errors::SlimSyntaxError => e
+          InvalidSlimSource.new(processed_source, e)
         end
       end
     end

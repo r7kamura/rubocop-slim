@@ -23,6 +23,8 @@ module RuboCop
       end
 
       def todo_comment_insertable?(range)
+        return false if processed_source.is_a?(InvalidSlimSource)
+
         !processed_source.is_a?(SlimSource) || processed_source.correctable?(disable_offense(range))
       end
     end
