@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors = ['Ryo Nakamura']
   spec.email = ['r7kamura@gmail.com']
 
-  spec.summary = 'RuboCop plugin for Slim template.'
+  spec.summary = 'A RuboCop plugin for linting and autocorrecting Ruby code embedded in Slim templates.'
   spec.homepage = 'https://github.com/r7kamura/rubocop-slim'
   spec.license = 'MIT'
   spec.required_ruby_version = '>= 3.3'
