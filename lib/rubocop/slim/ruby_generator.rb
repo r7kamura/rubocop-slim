@@ -31,7 +31,7 @@ module RuboCop
       # @return [RuboCop::Slim::SourceMap]
       attr_reader :source_map
 
-      # @return [Array<String>] Inserted keywords.
+      # @return [Array<String>] Inserted keywords, and `#` for comments that break the rendering.
       attr_reader :structure
 
       # @param [String] template
@@ -43,9 +43,10 @@ module RuboCop
         @template = template
         @chunks = []
         @insertions = []
+        @unsafe_comments = []
         walk(Interpolation.new.call(::Slimi::Parser.new(file: path).call(template)))
         @chunks = @chunks.uniq.sort
-        @structure = @insertions.map { |_, text| text[/\w+/] }
+        @structure = @insertions.map { |_, text| text[/\w+/] } + @unsafe_comments
         @code, @source_map = generate
       end
 
@@ -163,6 +164,7 @@ module RuboCop
         end_ -= 1 while end_ > begin_ && @template[end_ - 1].match?(/\s/)
         index = @chunks.length
         @chunks << [begin_, end_]
+        @unsafe_comments << '#' if inner[1] != :control && ends_with_comment?(begin_, end_)
         case inner[1]
         when :control
           insert_do(inner[2], inner[3])
