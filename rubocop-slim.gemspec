@@ -31,5 +31,5 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency 'lint_roller', '>= 1.1'
   spec.add_dependency 'rubocop', '>= 1.72.1'
-  spec.add_dependency 'slimi', '~> 0.7'
+  spec.add_dependency 'slimi', '~> 0.11'
 end
