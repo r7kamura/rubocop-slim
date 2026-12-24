@@ -3,14 +3,12 @@
 RSpec.describe RuboCop::Slim::RubyExtractor do
   describe '.call' do
     subject do
-      described_class.call(processed_source)
-    end
-
-    let(:processed_source) do
-      RuboCop::ProcessedSource.new(
-        source,
-        3.1,
-        file_path
+      described_class.call(
+        RuboCop::ProcessedSource.new(
+          source,
+          3.3,
+          file_path
+        )
       )
     end
 
@@ -22,183 +20,153 @@ RSpec.describe RuboCop::Slim::RubyExtractor do
       <<~SLIM
         a
         = b
-        - array.each do |element|
-          = element
       SLIM
     end
 
-    context 'with ruby: block' do
+    shared_examples 'generates' do |expected|
+      it 'generates a valid Ruby program at the same position' do
+        expect(subject.length).to eq(1)
+        expect(subject[0][:offset]).to eq(0)
+        expect(subject[0][:processed_source].file_path).to eq(file_path)
+        expect(subject[0][:processed_source].raw_source.gsub(/ +$/, '')).to eq(expected.gsub(/^ {6}/, ''))
+        expect(subject[0][:processed_source]).to be_valid_syntax
+      end
+    end
+
+    context 'with other file' do
+      let(:file_path) do
+        'dummy.rb'
+      end
+
+      it { is_expected.to be_nil }
+    end
+
+    context 'with output' do
+      it_behaves_like 'generates', <<-RUBY
+
+        b;
+      RUBY
+    end
+
+    context 'with block' do
+      let(:source) do
+        <<~SLIM
+          - array.each do |element| # comment
+            = element
+          p
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        array.each do |element| # comment
+          element; end
+
+      RUBY
+    end
+
+    context 'with block without `do`' do
+      let(:source) do
+        <<~SLIM
+          = foo(bar)
+            = b
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        foo(bar) do
+          b; end
+      RUBY
+    end
+
+    context 'with `if`, `elsif` and `else`' do
+      let(:source) do
+        <<~SLIM
+          - if a
+            p b
+          - elsif c
+            = d
+          - else
+            = e # comment
+          = f
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        if a;
+
+        elsif c;
+          d;
+        else;
+          e # comment
+      end
+        f;
+      RUBY
+    end
+
+    context 'with `case`' do
+      let(:source) do
+        <<~SLIM
+          - case a
+          - when b, c
+            | d
+          - when e then f
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        case a;
+        when b, c;
+
+        when e then f; end
+      RUBY
+    end
+
+    context 'with attributes and interpolations' do
+      let(:source) do
+        <<~SLIM
+          a href=b class="c \#{d}" *e = f
+          | あ \#{g} \#{h}
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+             b;           d;   e;  f;
+            g;   h;
+      RUBY
+    end
+
+    context 'with `ruby:` block' do
       let(:source) do
         <<~SLIM
           ruby:
             if a
               b
-            elsif c
-              d
-            else
-              e
             end
-          ruby:
-            case f
-            when g
-              h
-            end
+          = c
         SLIM
       end
 
-      it 'returns its body from the beginning of the line' do
-        result = subject
-        expect(result.map { |hash| hash[:processed_source].raw_source }).to eq(
-          [
-            "  if a\n    b\n  elsif c\n    d\n  else\n    e\n  end",
-            "  case f\n  when g\n    h\n  end"
-          ]
-        )
-        expect(result.map { |hash| hash[:offset] }).to eq([6, 60])
-      end
+      it_behaves_like 'generates', <<-RUBY
+
+        if a
+          b
+        end;
+        c;
+      RUBY
     end
 
-    context 'with valid condition' do
-      it 'returns Ruby codes with offset' do
-        result = subject
-        expect(result.length).to eq(3)
-        expect(result[0][:processed_source].raw_source).to eq('b')
-        expect(result[0][:offset]).to eq(4)
-        expect(result[0][:processed_source].file_path).to eq(file_path)
-        expect(result[1][:processed_source].raw_source).to eq('array.each')
-        expect(result[1][:offset]).to eq(8)
-        expect(result[2][:processed_source].raw_source).to eq('element')
-        expect(result[2][:offset]).to eq(36)
-      end
-    end
-
-    context 'with trailing code comments after do block' do
+    context 'with omitted hash value at the end of a line' do
       let(:source) do
         <<~SLIM
-          - array.each do |element| # code comment
-            = element
+          = render a, b:
+          = c
         SLIM
       end
 
-      it 'returns Ruby codes with offset' do
-        result = subject
-        expect(result.length).to eq(2)
-        expect(result[0][:processed_source].raw_source).to eq('array.each')
-        expect(result[0][:offset]).to eq(2)
-        expect(result[1][:processed_source].raw_source).to eq('element')
-        expect(result[1][:offset]).to eq(45)
-      end
-    end
-
-    context 'with `foo(bar)do`' do
-      let(:source) do
-        <<~SLIM
-          - foo(bar)do
-        SLIM
-      end
-
-      it 'returns `foo(bar)` part' do
-        result = subject
-        expect(result.length).to eq(1)
-        expect(result[0][:processed_source].raw_source).to eq('foo(bar)')
-      end
-    end
-
-    context 'with `when a, b`' do
-      let(:source) do
-        <<~SLIM
-          - when a, b
-        SLIM
-      end
-
-      it 'returns Ruby codes for a and b' do
-        result = subject
-        expect(result.length).to eq(2)
-        expect(result[0][:processed_source].raw_source).to eq('a')
-        expect(result[0][:offset]).to eq(7)
-        expect(result[1][:processed_source].raw_source).to eq('b')
-        expect(result[1][:offset]).to eq(10)
-      end
-    end
-
-    context 'with `else`' do
-      let(:source) do
-        <<~SLIM
-          - if a
-            p b
-          - else
-            p c
-        SLIM
-      end
-
-      it 'returns Ruby codes for a and b' do
-        result = subject
-        expect(result.length).to eq(2)
-        expect(result[0][:processed_source].raw_source).to eq('a')
-        expect(result[0][:offset]).to eq(5)
-        expect(result[1][:processed_source].raw_source).to eq('')
-        expect(result[1][:offset]).to eq(19)
-      end
-    end
-
-    context 'with `when`' do
-      let(:source) do
-        <<~SLIM
-          - when a
-        SLIM
-      end
-
-      it 'returns Ruby codes for when condition' do
-        result = subject
-        expect(result.length).to eq(1)
-        expect(result[0][:processed_source].raw_source).to eq('a')
-        expect(result[0][:offset]).to eq(7)
-      end
-    end
-
-    context 'with `when ... then`' do
-      let(:source) do
-        <<~SLIM
-          - when a then
-        SLIM
-      end
-
-      it 'returns Ruby codes for when condition' do
-        result = subject
-        expect(result.length).to eq(1)
-        expect(result[0][:processed_source].raw_source).to eq('a')
-        expect(result[0][:offset]).to eq(7)
-      end
-    end
-
-    context 'with `when ... then ...`' do
-      let(:source) do
-        <<~SLIM
-          - when a then b
-        SLIM
-      end
-
-      it 'returns Ruby codes for when condition' do
-        result = subject
-        expect(result.length).to eq(1)
-        expect(result[0][:processed_source].raw_source).to eq('a')
-        expect(result[0][:offset]).to eq(7)
-      end
-    end
-
-    context 'with `when ... # ...`' do
-      let(:source) do
-        <<~SLIM
-          - when a # b
-        SLIM
-      end
-
-      it 'returns Ruby codes for when condition' do
-        result = subject
-        expect(result.length).to eq(1)
-        expect(result[0][:processed_source].raw_source).to eq('a')
-        expect(result[0][:offset]).to eq(7)
-      end
+      it_behaves_like 'generates', <<-RUBY
+        render a, b:;
+        c;
+      RUBY
     end
   end
 end
