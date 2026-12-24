@@ -235,4 +235,20 @@ RSpec.describe RuboCop::Slim::SlimSource do
   it 'reports syntax errors of Ruby in the template' do
     expect(inspect_template("p\n= foo(\n").map { |offense| offense.split.last }.uniq).to eq(['Lint/Syntax'])
   end
+
+  it 'reports syntax errors of Slim and continues to inspect other templates' do
+    File.write("#{directory}/other.slim", "= \"a\"\n")
+    expect(
+      inspect_template(<<~SLIM, 'other.slim')
+        div
+            p "日本語"
+          = "b"
+      SLIM
+    ).to contain_exactly('3:3 Lint/Syntax', '1:3 Style/StringLiterals')
+  end
+
+  it 'does not change templates with syntax errors of Slim' do
+    template = "div\r\n    p a\r\n  = \"b\"\r\n"
+    expect(autocorrect(template, '--disable-uncorrectable')).to eq(template)
+  end
 end
