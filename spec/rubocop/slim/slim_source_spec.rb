@@ -168,19 +168,21 @@ RSpec.describe RuboCop::Slim::SlimSource do
     expect(autocorrect(template)).to eq(template)
   end
 
-  it 'adds todo comments only where they are Ruby comments' do
+  it 'adds todo comments only where they do not break the rendering' do
     expect(
       autocorrect(<<~SLIM, '--disable-uncorrectable')
-        = eval(a)
-        p class=eval(b) c
-        = eval(d)
-          = e
+        - eval(a)
+        = eval(b)
+        p class=eval(c) d
+        - eval(e)
+          = f
       SLIM
     ).to eq(<<~SLIM)
-      = eval(a) # rubocop:todo Security/Eval
-      p class=eval(b) c
-      = eval(d)
-        = e
+      - eval(a) # rubocop:todo Security/Eval
+      = eval(b)
+      p class=eval(c) d
+      - eval(e)
+        = f
     SLIM
   end
 
