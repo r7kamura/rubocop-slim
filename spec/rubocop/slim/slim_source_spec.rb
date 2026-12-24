@@ -1,0 +1,190 @@
+# frozen_string_literal: true
+
+require 'open3'
+require 'tmpdir'
+
+RSpec.describe RuboCop::Slim::SlimSource do
+  let(:directory) do
+    Dir.mktmpdir
+  end
+
+  before do
+    File.write("#{directory}/.rubocop.yml", <<~YAML)
+      plugins:
+        - rubocop-slim
+      AllCops:
+        NewCops: enable
+        SuggestExtensions: false
+        TargetRubyVersion: 3.3
+    YAML
+  end
+
+  after do
+    FileUtils.remove_entry(directory)
+  end
+
+  def autocorrect(
+    template,
+    *
+  )
+    inspect_template(template, '-A', *)
+    File.binread("#{directory}/dummy.slim").force_encoding(Encoding::UTF_8)
+  end
+
+  # @return [Array<String>] Lines, columns and names of offenses.
+  def inspect_template(
+    template,
+    *options
+  )
+    File.binwrite("#{directory}/dummy.slim", template)
+    output, = Open3.capture2e(
+      'rubocop',
+      '--cache',
+      'false',
+      '--format',
+      'emacs',
+      *options,
+      'dummy.slim',
+      chdir: directory
+    )
+    output.scan(%r{slim:(\d+:\d+): \w: (?:\[[\w ]+\] )?([\w/]+):}).map { |values| values.join(' ') }
+  end
+
+  it 'reports offenses at their positions in the template' do
+    expect(
+      inspect_template(<<~SLIM)
+        - if a
+          p = "日本語"
+        - else
+          = foo(:b => 1)
+        = "c"
+      SLIM
+    ).to eq(
+      [
+        '2:7 Style/StringLiterals',
+        '4:9 Style/HashSyntax',
+        '5:3 Style/StringLiterals'
+      ]
+    )
+  end
+
+  it 'reports offenses about the relation of codes' do
+    expect(
+      inspect_template(<<~SLIM)
+        - used = 1
+        - unused = 2
+        - if !a
+          = used
+      SLIM
+    ).to eq(
+      [
+        '2:3 Lint/UselessAssignment',
+        '3:3 Style/NegatedIf'
+      ]
+    )
+  end
+
+  it 'respects directives in Ruby comments' do
+    expect(
+      inspect_template(<<~SLIM)
+        = "a" # rubocop:disable Style/StringLiterals
+        = "b"
+        - # rubocop:disable Style/StringLiterals
+        = "c"
+        = "d"
+        - # rubocop:enable Style/StringLiterals
+        = "e"
+      SLIM
+    ).to eq(
+      [
+        '2:3 Style/StringLiterals',
+        '7:3 Style/StringLiterals'
+      ]
+    )
+  end
+
+  it 'respects directives after a block' do
+    expect(
+      inspect_template(<<~SLIM)
+        - foo("a").each do |b| # rubocop:disable Style/StringLiterals
+          = b
+      SLIM
+    ).to be_empty
+  end
+
+  it 'autocorrects the template' do
+    expect(
+      autocorrect(<<~SLIM)
+        - if !a
+          p class=foo(:b=>1) data="\#{"c"}" = "日本語"
+        - array.each do |element|
+          = render "d", element:
+        ruby:
+          e = "e"
+          puts(e)
+      SLIM
+    ).to eq(<<~SLIM)
+      - unless a
+        p class=foo(b: 1) data="\#{'c'}" = '日本語'
+      - array.each do |element|
+        = render 'd', element:
+      ruby:
+        e = 'e'
+        puts(e)
+    SLIM
+  end
+
+  it 'accepts corrections by Symbol' do
+    processed_source = described_class.new(RuboCop::ProcessedSource.new("= foo\n", 3.3, 'dummy.slim'))
+    corrector = RuboCop::Cop::Corrector.new(processed_source)
+    corrector.replace(processed_source.ast, :bar)
+    expect(corrector).not_to be_empty
+  end
+
+  it 'understands the type of variables on autocorrection' do
+    expect(
+      autocorrect(<<~SLIM)
+        - count = 3
+        = count -1
+      SLIM
+    ).to eq(<<~SLIM)
+      - count = 3
+      = count - 1
+    SLIM
+  end
+
+  it 'autocorrects the template with CRLF' do
+    expect(autocorrect("- if a\r\n  = \"b\"\r\n")).to eq("- if a\n  = 'b'\n")
+  end
+
+  it 'does not apply corrections which break the template' do
+    template = <<~SLIM
+      - if !a.nil?
+        = b
+      - else
+        = c
+    SLIM
+    expect(inspect_template(template)).to eq(['1:3 Style/NegatedIfElseCondition'])
+    expect(autocorrect(template)).to eq(template)
+  end
+
+  it 'adds todo comments only where they are Ruby comments' do
+    expect(
+      autocorrect(<<~SLIM, '--disable-uncorrectable')
+        = eval(a)
+        p class=eval(b) c
+        = eval(d)
+          = e
+      SLIM
+    ).to eq(<<~SLIM)
+      = eval(a) # rubocop:todo Security/Eval
+      p class=eval(b) c
+      = eval(d)
+        = e
+    SLIM
+  end
+
+  it 'reports syntax errors of Ruby in the template' do
+    expect(inspect_template("p\n= foo(\n").map { |offense| offense.split.last }.uniq).to eq(['Lint/Syntax'])
+  end
+end

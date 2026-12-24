@@ -33,7 +33,7 @@ Now you can use RuboCop also for Slim templates.
 ```
 $ bundle exec rubocop spec/fixtures/dummy.slim
 Inspecting 1 file
-C
+W
 
 Offenses:
 
@@ -49,11 +49,14 @@ spec/fixtures/dummy.slim:5:8: C: [Correctable] Style/ZeroLengthPredicate: Use !e
 spec/fixtures/dummy.slim:6:3: C: [Correctable] Style/NegatedIf: Favor unless over if for negative conditions.
 - a if !b
   ^^^^^^^
+spec/fixtures/dummy.slim:8:6: W: Lint/LiteralAsCondition: Literal "a" appeared as a condition.
+- if "a"
+     ^^^
 spec/fixtures/dummy.slim:8:6: C: [Correctable] Style/StringLiterals: Prefer single-quoted strings when you don't need string interpolation or special symbols.
 - if "a"
      ^^^
 
-1 file inspected, 5 offenses detected, 5 offenses autocorrectable
+1 file inspected, 6 offenses detected, 5 offenses autocorrectable
 ```
 
 ## Related projects

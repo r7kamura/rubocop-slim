@@ -3,13 +3,14 @@
 module RuboCop
   module Slim
     autoload :ConfigLoader, 'rubocop/slim/config_loader'
-    autoload :KeywordRemover, 'rubocop/slim/keyword_remover'
-    autoload :ProcessedSourceBuilder, 'rubocop/slim/processed_source_builder'
-    autoload :RubyClip, 'rubocop/slim/ruby_clip'
     autoload :RubyExtractor, 'rubocop/slim/ruby_extractor'
-    autoload :WhenDecomposer, 'rubocop/slim/when_decomposer'
+    autoload :RubyGenerator, 'rubocop/slim/ruby_generator'
+    autoload :SlimSource, 'rubocop/slim/slim_source'
+    autoload :SourceMap, 'rubocop/slim/source_map'
   end
 end
 
+require_relative 'slim/cop'
+require_relative 'slim/corrector'
 require_relative 'slim/plugin'
 require_relative 'slim/version'

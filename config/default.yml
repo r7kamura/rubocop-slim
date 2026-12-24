@@ -19,7 +19,19 @@ Layout/BlockAlignment:
   Exclude:
     - '**/*.slim'
 
+Layout/CaseIndentation:
+  Exclude:
+    - '**/*.slim'
+
 Layout/ClosingParenthesisIndentation:
+  Exclude:
+    - '**/*.slim'
+
+Layout/CommentIndentation:
+  Exclude:
+    - '**/*.slim'
+
+Layout/ElseAlignment:
   Exclude:
     - '**/*.slim'
 
@@ -27,7 +39,23 @@ Layout/EmptyLineAfterGuardClause:
   Exclude:
     - '**/*.slim'
 
+Layout/EmptyLines:
+  Exclude:
+    - '**/*.slim'
+
+Layout/EmptyLinesAroundAttributeAccessor:
+  Exclude:
+    - '**/*.slim'
+
+Layout/EmptyLinesAroundBlockBody:
+  Exclude:
+    - '**/*.slim'
+
 Layout/EndAlignment:
+  Exclude:
+    - '**/*.slim'
+
+Layout/ExtraSpacing:
   Exclude:
     - '**/*.slim'
 
@@ -63,15 +91,19 @@ Layout/HashAlignment:
   Exclude:
     - '**/*.slim'
 
-Layout/InitialIndentation:
-  Exclude:
-    - '**/*.slim'
-
 Layout/IndentationConsistency:
   Exclude:
     - '**/*.slim'
 
 Layout/IndentationWidth:
+  Exclude:
+    - '**/*.slim'
+
+Layout/InitialIndentation:
+  Exclude:
+    - '**/*.slim'
+
+Layout/LeadingEmptyLines:
   Exclude:
     - '**/*.slim'
 
@@ -88,6 +120,10 @@ Layout/MultilineArrayBraceLayout:
     - '**/*.slim'
 
 Layout/MultilineAssignmentLayout:
+  Exclude:
+    - '**/*.slim'
+
+Layout/MultilineBlockLayout:
   Exclude:
     - '**/*.slim'
 
@@ -115,6 +151,14 @@ Layout/ParameterAlignment:
   Exclude:
     - '**/*.slim'
 
+Layout/RescueEnsureAlignment:
+  Exclude:
+    - '**/*.slim'
+
+Layout/SpaceBeforeSemicolon:
+  Exclude:
+    - '**/*.slim'
+
 Layout/TrailingEmptyLines:
   Exclude:
     - '**/*.slim'
@@ -123,15 +167,39 @@ Layout/TrailingWhitespace:
   Exclude:
     - '**/*.slim'
 
+Lint/DuplicateBranch:
+  Exclude:
+    - '**/*.slim'
+
+Lint/DuplicateMethods:
+  Exclude:
+    - '**/*.slim'
+
+Lint/EmptyBlock:
+  Exclude:
+    - '**/*.slim'
+
+Lint/EmptyConditionalBody:
+  Exclude:
+    - '**/*.slim'
+
+Lint/EmptyEnsure:
+  Exclude:
+    - '**/*.slim'
+
 Lint/EmptyFile:
   Exclude:
     - '**/*.slim'
 
-Lint/Syntax:
+Lint/EmptyInPattern:
   Exclude:
     - '**/*.slim'
 
-Lint/UselessAssignment:
+Lint/EmptyWhen:
+  Exclude:
+    - '**/*.slim'
+
+Lint/SuppressedException:
   Exclude:
     - '**/*.slim'
 
@@ -151,6 +219,26 @@ Naming/FileName:
   Exclude:
     - '**/*.slim'
 
+Rails/Presence:
+  Exclude:
+    - '**/*.slim'
+
+Style/BlockDelimiters:
+  Exclude:
+    - '**/*.slim'
+
+Style/CombinableLoops:
+  Exclude:
+    - '**/*.slim'
+
+Style/ConditionalAssignment:
+  Exclude:
+    - '**/*.slim'
+
+Style/EmptyElse:
+  Exclude:
+    - '**/*.slim'
+
 Style/FrozenStringLiteralComment:
   Exclude:
     - '**/*.slim'
@@ -159,7 +247,15 @@ Style/IdenticalConditionalBranches:
   Exclude:
     - '**/*.slim'
 
+Style/IfInsideElse:
+  Exclude:
+    - '**/*.slim'
+
 Style/IfUnlessModifier:
+  Exclude:
+    - '**/*.slim'
+
+Style/IfWithSemicolon:
   Exclude:
     - '**/*.slim'
 
@@ -175,7 +271,15 @@ Style/Next:
   Exclude:
     - '**/*.slim'
 
+Style/OneLineConditional:
+  Exclude:
+    - '**/*.slim'
+
 Style/ParallelAssignment:
+  Exclude:
+    - '**/*.slim'
+
+Style/RedundantCondition:
   Exclude:
     - '**/*.slim'
 
@@ -187,7 +291,23 @@ Style/RescueModifier:
   Exclude:
     - '**/*.slim'
 
+Style/SafeNavigation:
+  Exclude:
+    - '**/*.slim'
+
 Style/Semicolon:
+  Exclude:
+    - '**/*.slim'
+
+Style/SingleLineDoEndBlock:
+  Exclude:
+    - '**/*.slim'
+
+Style/SoleNestedConditional:
+  Exclude:
+    - '**/*.slim'
+
+Style/SymbolProc:
   Exclude:
     - '**/*.slim'
 
