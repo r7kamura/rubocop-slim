@@ -1,8 +1,6 @@
 # rubocop-slim
 
-[![test](https://github.com/r7kamura/rubocop-slim/actions/workflows/test.yml/badge.svg)](https://github.com/r7kamura/rubocop-slim/actions/workflows/test.yml)
-
-[RuboCop](https://github.com/rubocop/rubocop) plugin for [Slim](https://github.com/slim-template/slim) template.
+A [RuboCop](https://github.com/rubocop/rubocop) plugin for linting and autocorrecting Ruby code embedded in [Slim](https://github.com/slim-template/slim) templates.
 
 ## Installation
 
@@ -20,43 +18,42 @@ gem install rubocop-slim
 
 ## Usage
 
-Add `rubocop-slim` to plugins.
+Add `rubocop-slim` to `plugins` in your `.rubocop.yml`.
 
 ```yaml
-# .rubocop.yml
 plugins:
   - rubocop-slim
 ```
 
-Now you can use RuboCop also for Slim templates.
+RuboCop now inspects Ruby code embedded in Slim templates. Here is a Rails view in `app/views/posts/index.html.slim`.
 
+```slim
+- @posts.each do |post|
+  = link_to post.title, post, :class => "title"
 ```
-$ bundle exec rubocop spec/fixtures/dummy.slim
+
+```console
+$ bundle exec rubocop app/views/posts/index.html.slim
 Inspecting 1 file
-W
+C
 
 Offenses:
 
-spec/fixtures/dummy.slim:1:3: C: [Correctable] Style/StringLiterals: Prefer single-quoted strings when you don't need string interpolation or special symbols.
-- "a"
-  ^^^
-spec/fixtures/dummy.slim:3:5: C: [Correctable] Style/StringLiterals: Prefer single-quoted strings when you don't need string interpolation or special symbols.
-| #{"c"}
-    ^^^
-spec/fixtures/dummy.slim:5:8: C: [Correctable] Style/ZeroLengthPredicate: Use !empty? instead of size > 0.
-- a if array.size > 0
-       ^^^^^^^^^^^^^^
-spec/fixtures/dummy.slim:6:3: C: [Correctable] Style/NegatedIf: Favor unless over if for negative conditions.
-- a if !b
-  ^^^^^^^
-spec/fixtures/dummy.slim:8:6: W: Lint/LiteralAsCondition: Literal "a" appeared as a condition.
-- if "a"
-     ^^^
-spec/fixtures/dummy.slim:8:6: C: [Correctable] Style/StringLiterals: Prefer single-quoted strings when you don't need string interpolation or special symbols.
-- if "a"
-     ^^^
+app/views/posts/index.html.slim:2:31: C: [Correctable] Style/HashSyntax: Use the new Ruby 1.9 hash syntax.
+  = link_to post.title, post, :class => "title"
+                              ^^^^^^^^^
+app/views/posts/index.html.slim:2:41: C: [Correctable] Style/StringLiterals: Prefer single-quoted strings when you don't need string interpolation or special symbols.
+  = link_to post.title, post, :class => "title"
+                                        ^^^^^^^
 
-1 file inspected, 6 offenses detected, 5 offenses autocorrectable
+1 file inspected, 2 offenses detected, 2 offenses autocorrectable
+```
+
+Run `bundle exec rubocop -a app/views/posts/index.html.slim` to correct both offenses.
+
+```slim
+- @posts.each do |post|
+  = link_to post.title, post, class: 'title'
 ```
 
 ### Disabling cops
@@ -87,5 +84,5 @@ Do not write them in Ruby comments at the end of output lines. RuboCop accepts t
 
 ## Related projects
 
-- https://github.com/r7kamura/rubocop-erb
-- https://github.com/r7kamura/rubocop-haml
+- [rubocop-erb](https://github.com/r7kamura/rubocop-erb)
+- [rubocop-haml](https://github.com/r7kamura/rubocop-haml)
