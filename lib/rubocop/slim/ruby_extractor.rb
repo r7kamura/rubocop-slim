@@ -26,7 +26,7 @@ module RuboCop
         # @return [RuboCop::ProcessedSource]
         def slim_source(processed_source)
           SlimSource.new(processed_source)
-        rescue ::Slimi::Errors::SlimSyntaxError => e
+        rescue ParseError, ::Slimi::Errors::SlimSyntaxError => e
           InvalidSlimSource.new(processed_source, e)
         end
       end

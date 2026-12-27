@@ -40,7 +40,7 @@ module RuboCop
         generator.chunks == chunks &&
           generator.structure == @generator.structure &&
           valid_ruby?(generator.code)
-      rescue ::Slimi::Errors::BaseError, ::Temple::FilterError
+      rescue ParseError, ::Slimi::Errors::BaseError
         false
       end
 
