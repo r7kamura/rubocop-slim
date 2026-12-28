@@ -7,7 +7,7 @@ module RuboCop
 
       # @param [Slimi::Diagnostic] diagnostic
       def initialize(diagnostic)
-        super(diagnostic.error_class ? diagnostic.error_class.name.split('::').last : diagnostic.message)
+        super(diagnostic.error_class ? diagnostic.error_class.name.split('::').last : diagnostic.detail)
         @offset = diagnostic.location.start_character_offset
       end
     end

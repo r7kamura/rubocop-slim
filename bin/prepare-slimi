@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-revision=fe618e3870db69171d1db17c4dae193063262902
+revision=ca21a273f728579aa1c5fae33f9d1fcb23bb150c
 mkdir -p vendor/slimi
 curl -fsSL "https://codeload.github.com/r7kamura/slimi/tar.gz/$revision" |
-  tar -xz -C vendor/slimi --strip-components=1 "slimi-$revision/lib" "slimi-$revision/exe" "slimi-$revision/slimi.gemspec"
+  tar -xz -C vendor/slimi --strip-components=1 "slimi-$revision/lib" "slimi-$revision/slimi.gemspec"
 echo 1.0.0 > vendor/slimi/VERSION

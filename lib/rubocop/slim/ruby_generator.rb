@@ -32,6 +32,7 @@ module RuboCop
       )
         @template = template
         @chunks = []
+        @embedded_chunks = []
         @directives = []
         @insertions = []
         @unsafe_comments = []
@@ -39,6 +40,10 @@ module RuboCop
         @chunks = @chunks.uniq.sort
         @structure = @insertions.map { |_, text| text[/\w+/] } + @unsafe_comments
         @code, @source_map = generate
+      end
+
+      def embedded_chunk?(chunk)
+        @embedded_chunks.include?(chunk)
       end
 
       private
@@ -164,6 +169,7 @@ module RuboCop
         return if @template[begin_...end_].strip.empty?
 
         @chunks << [(@template.rindex("\n", begin_ - 1) || -1) + 1, end_]
+        @embedded_chunks << @chunks.last
       end
 
       def walk_ruby(node)
