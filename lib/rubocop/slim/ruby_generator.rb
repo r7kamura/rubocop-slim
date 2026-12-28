@@ -52,7 +52,7 @@ module RuboCop
       end
 
       def branch?(node)
-        node.is_a?(::Slimi::ControlNode) && ruby_source(node).match?(BRANCH_REGEXP)
+        node.is_a?(::Slimi::ControlNode) && node.ruby_source.match?(BRANCH_REGEXP)
       end
 
       def empty_body?(node)
@@ -77,7 +77,7 @@ module RuboCop
 
       # @return [String] Code with `do` if needed.
       def insert_do(node)
-        code = ruby_source(node)
+        code = node.ruby_source
         return code if code.match?(WITHOUT_DO_REGEXP) || empty_body?(node)
 
         chunk = @chunks.last
@@ -104,7 +104,7 @@ module RuboCop
       end
 
       def opens_block?(node)
-        ruby_source(node).match?(BLOCK_REGEXP) || !(ruby_source(node).match?(WITHOUT_DO_REGEXP) || empty_body?(node))
+        node.ruby_source.match?(BLOCK_REGEXP) || !(node.ruby_source.match?(WITHOUT_DO_REGEXP) || empty_body?(node))
       end
 
       def parse_document(path)
@@ -112,10 +112,6 @@ module RuboCop
         raise ParseError, result.errors.first unless result.success?
 
         result.document
-      end
-
-      def ruby_source(node)
-        node.content_location.slice
       end
 
       def trim_end(

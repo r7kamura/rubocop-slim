@@ -2,14 +2,13 @@
 
 module RuboCop
   module Slim
-    class ParseError < StandardError
-      attr_reader :column, :line_number
+    class ParseError < ::StandardError
+      attr_reader :offset
 
       # @param [Slimi::Diagnostic] diagnostic
       def initialize(diagnostic)
-        super(diagnostic.message)
-        @column = diagnostic.location.start_character_column + 1
-        @line_number = diagnostic.location.start_line
+        super(diagnostic.error_class ? diagnostic.error_class.name.split('::').last : diagnostic.message)
+        @offset = diagnostic.location.start_character_offset
       end
     end
   end

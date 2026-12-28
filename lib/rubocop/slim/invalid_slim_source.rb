@@ -13,7 +13,7 @@ module RuboCop
       private_constant :Diagnostic
 
       # @param [RuboCop::ProcessedSource] processed_source
-      # @param [Slimi::Errors::SlimSyntaxError] error
+      # @param [RuboCop::Slim::ParseError] error
       def initialize(
         processed_source,
         error
@@ -26,14 +26,14 @@ module RuboCop
         )
         self.config = processed_source.config
         self.registry = processed_source.registry
-        diagnostics << Diagnostic.new(:fatal, error_range(error), error.class.name.split('::').last)
+        diagnostics << Diagnostic.new(:fatal, error_range(error), error.message)
       end
 
       private
 
       # @return [Parser::Source::Range]
       def error_range(error)
-        begin_pos = buffer.line_range(error.line_number).begin_pos + error.column - 1
+        begin_pos = error.offset
         ::Parser::Source::Range.new(buffer, begin_pos, [begin_pos + 1, buffer.source.length].min)
       end
     end

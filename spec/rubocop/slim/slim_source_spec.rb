@@ -68,6 +68,12 @@ RSpec.describe RuboCop::Slim::SlimSource do
     )
   end
 
+  it 'preserves the BOM and multibyte text when correcting interpolations' do
+    template = "\uFEFFp 日本語 \#{\"foo\"} 後 \#{\"bar\"}\n"
+    expect(inspect_template(template)).to eq(['1:10 Style/StringLiterals', '1:21 Style/StringLiterals'])
+    expect(autocorrect(template)).to eq("\uFEFFp 日本語 \#{'foo'} 後 \#{'bar'}\n")
+  end
+
   it 'reports offenses about the relation of codes' do
     expect(
       inspect_template(<<~SLIM)
