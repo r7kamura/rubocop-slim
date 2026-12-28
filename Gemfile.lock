@@ -4,7 +4,15 @@ PATH
     rubocop-slim (0.5.0)
       lint_roller (>= 1.1)
       rubocop (>= 1.72.1)
-      slimi (~> 0.11)
+      slimi (~> 1.0)
+
+PATH
+  remote: vendor/slimi
+  specs:
+    slimi (1.0.0)
+      temple (~> 0.10.0)
+      thor
+      tilt
 
 GEM
   remote: https://rubygems.org/
@@ -86,10 +94,6 @@ GEM
       activesupport
       lint_roller (>= 1.1)
       rubocop (>= 1.72.1)
-    slimi (0.11.0)
-      temple
-      thor
-      tilt
     temple (0.10.7)
     thor (1.5.0)
     tilt (2.10.0)
@@ -110,6 +114,7 @@ DEPENDENCIES
   rubocop-rspec
   rubocop-slim!
   sevencop
+  slimi!
 
 BUNDLED WITH
    2.7.2
