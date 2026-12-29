@@ -123,9 +123,12 @@ module RuboCop
 
       def register_expression(
         begin_,
-        end_
+        end_,
+        interpolation: true
       )
         end_ = trim_end(begin_, end_)
+        return if interpolation && begin_ == end_
+
         @chunks << [begin_, end_]
         @unsafe_tokens << '#' if ends_with_comment?(begin_, end_)
       end
@@ -206,7 +209,11 @@ module RuboCop
       end
 
       def walk_ruby(node)
-        register_expression(node.content_location.start_character_offset, node.content_location.end_character_offset)
+        register_expression(
+          node.content_location.start_character_offset,
+          node.content_location.end_character_offset,
+          interpolation: node.is_a?(::Slimi::InterpolationNode)
+        )
       end
 
       def walk_script(node)
