@@ -224,7 +224,7 @@ module RuboCop
 
         @chunks << [begin_, end_]
         @embedded_chunks << @chunks.last
-        @literal_indentation.collect(begin_, source)
+        @literal_indentation.collect(begin_, source, node.content_location.start_character_column)
       end
 
       def walk_ruby(node)

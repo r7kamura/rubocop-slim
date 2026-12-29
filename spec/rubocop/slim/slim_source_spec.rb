@@ -231,16 +231,41 @@ RSpec.describe RuboCop::Slim::SlimSource do
     expect(autocorrect("div\n  ruby: x=1\n  = x\n")).to eq("div\n  ruby: x = 1\n  = x\n")
   end
 
-  it 'preserves the rendered key when correcting a multiline symbol' do
-    template = <<~SLIM
-      ruby:
-        h = { 'a
-        b': 1 }
-      = h.keys.first.to_s
-    SLIM
+  context 'when correcting multiline keys with Prism' do
+    before do
+      File.open("#{directory}/.rubocop.yml", 'a') { |file| file.puts '  ParserEngine: parser_prism' }
+    end
 
-    inspect_template(template, '-a')
-    expect(Slim::Template.new { File.read("#{directory}/dummy.slim") }.render).to eq("a\nb")
+    def correct_key(template)
+      inspect_template(template, '-a', '--only', 'Lint/SymbolConversion')
+      File.read("#{directory}/dummy.slim")
+    end
+
+    it 'removes the filter indentation from the corrected key' do
+      template = <<~SLIM
+        ruby:
+          h = { 'a
+          b': 1 }
+        = h.keys.first.to_s
+      SLIM
+
+      corrected = correct_key(template)
+      expect(corrected).to eq(template.sub("'a\n  b'") { '"a\nb"' })
+      expect(Slim::Template.new { corrected }.render).to eq("a\nb")
+    end
+
+    it 'preserves the extra indentation of a tab after an inline comment' do
+      template = <<~SLIM
+        ruby: # comment
+          h = { 'a
+        \tb': 1 }
+        = h.keys.first.to_s
+      SLIM
+
+      corrected = correct_key(template)
+      expect(corrected).to eq(template.sub("'a\n\tb'") { '"a\n  b"' })
+      expect(Slim::Template.new { corrected }.render).to eq(Slim::Template.new { template }.render)
+    end
   end
 
   it 'maps offenses after the indentation of a nested multiline key' do

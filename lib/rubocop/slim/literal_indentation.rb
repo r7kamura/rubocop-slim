@@ -25,14 +25,15 @@ module RuboCop
 
       def collect(
         position,
-        source
+        source,
+        start_column
       )
         return unless source.include?("\n")
 
         lines = self.class.lines(source)
         return if lines.empty?
 
-        collect_lines(position, source, lines)
+        collect_lines(position, source, lines, start_column)
       end
 
       def restore(
@@ -71,12 +72,13 @@ module RuboCop
       def collect_lines(
         position,
         source,
-        lines
+        lines,
+        start_column
       )
         baseline = nil
         source.each_line.with_index(1) do |line, number|
           indent = line[/\A[ \t]*/]
-          width = expanded_width(indent)
+          width = number == 1 && start_column.positive? ? start_column : expanded_width(indent)
           baseline = [baseline || width, width].min unless line.strip.empty?
           if number == lines.first
             lines.shift
