@@ -283,6 +283,10 @@ Style/RedundantCondition:
   Exclude:
     - '**/*.slim'
 
+Style/RedundantLineContinuation:
+  Exclude:
+    - '**/*.slim'
+
 Style/RedundantParentheses:
   Exclude:
     - '**/*.slim'
