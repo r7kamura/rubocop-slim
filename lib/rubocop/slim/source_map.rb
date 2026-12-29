@@ -22,10 +22,10 @@ module RuboCop
         segments = []
         position = 0
         after_keyword = false
-        [*insertions, [ruby.length, '']].each do |at, text|
+        [*insertions, [ruby.length, '']].each do |at, text, removed|
           segments << Segment.new(code.length, position, at - position, after_keyword)
           code << ruby[position...at] << text
-          position = at
+          position = at + removed.to_i
           after_keyword = text.match?(/\w/)
         end
         [code, new(segments)]

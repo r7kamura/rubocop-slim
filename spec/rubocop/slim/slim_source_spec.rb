@@ -231,6 +231,76 @@ RSpec.describe RuboCop::Slim::SlimSource do
     expect(autocorrect("div\n  ruby: x=1\n  = x\n")).to eq("div\n  ruby: x = 1\n  = x\n")
   end
 
+  context 'when correcting multiline keys with Prism' do
+    before do
+      File.open("#{directory}/.rubocop.yml", 'a') { |file| file.puts '  ParserEngine: parser_prism' }
+    end
+
+    def correct_key(template)
+      inspect_template(template, '-a', '--only', 'Lint/SymbolConversion')
+      File.read("#{directory}/dummy.slim")
+    end
+
+    it 'removes the filter indentation from the corrected key' do
+      template = <<~SLIM
+        ruby:
+          h = { 'a
+          b': 1 }
+        = h.keys.first.to_s
+      SLIM
+
+      corrected = correct_key(template)
+      expect(corrected).to eq(template.sub("'a\n  b'") { '"a\nb"' })
+      expect(Slim::Template.new { corrected }.render).to eq("a\nb")
+    end
+
+    it 'preserves the extra indentation of a tab after an inline comment' do
+      template = <<~SLIM
+        ruby: # comment
+          h = { 'a
+        \tb': 1 }
+        = h.keys.first.to_s
+      SLIM
+
+      corrected = correct_key(template)
+      expect(corrected).to eq(template.sub("'a\n\tb'") { '"a\n  b"' })
+      expect(Slim::Template.new { corrected }.render).to eq(Slim::Template.new { template }.render)
+    end
+  end
+
+  it 'maps offenses after the indentation of a nested multiline key' do
+    template = <<~SLIM
+      div
+        ruby:
+          h = { 'a
+            b': 1+2 }
+        = h.keys.first.to_s
+    SLIM
+
+    expect(inspect_template(template, '-a', '--only', 'Layout/SpaceAroundOperators')).to eq(
+      ['4:12 Layout/SpaceAroundOperators']
+    )
+    expect(File.read("#{directory}/dummy.slim")).to eq(template.sub('1+2', '1 + 2'))
+  end
+
+  it 'extracts only the extra indentation in multiline literals' do
+    template = <<~SLIM
+      ruby:
+        pattern = /a
+          b/
+        text = %q(a
+      \tb)
+    SLIM
+
+    source = described_class.new(RuboCop::ProcessedSource.new(template, 3.3, 'dummy.slim'))
+    expect(source.raw_source).to include(<<~RUBY.chomp)
+      pattern = /a
+        b/
+        text = %q(a
+        b)
+    RUBY
+  end
+
   it 'reports syntax errors in inline Ruby' do
     expect(inspect_template("ruby: x = )\n")).to eq(['1:11 Lint/Syntax'])
   end
