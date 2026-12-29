@@ -167,10 +167,6 @@ Lint/DuplicateBranch:
   Exclude:
     - '**/*.slim'
 
-Lint/DuplicateMethods:
-  Exclude:
-    - '**/*.slim'
-
 Lint/EmptyBlock:
   Exclude:
     - '**/*.slim'
