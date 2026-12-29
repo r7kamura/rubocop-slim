@@ -6,11 +6,6 @@ PATH
       rubocop (>= 1.72.1)
       slimi (~> 1.0)
 
-PATH
-  remote: vendor/slimi
-  specs:
-    slimi (1.0.0)
-
 GEM
   remote: https://rubygems.org/
   specs:
@@ -91,6 +86,7 @@ GEM
       activesupport
       lint_roller (>= 1.1)
       rubocop (>= 1.72.1)
+    slimi (1.0.0)
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
     unicode-display_width (3.1.4)
@@ -108,7 +104,6 @@ DEPENDENCIES
   rubocop-rspec
   rubocop-slim!
   sevencop
-  slimi!
 
 BUNDLED WITH
    2.7.2

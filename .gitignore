@@ -6,7 +6,6 @@
 /pkg/
 /spec/reports/
 /tmp/
-/vendor/slimi/
 
 # rspec failure tracking
 .rspec_status

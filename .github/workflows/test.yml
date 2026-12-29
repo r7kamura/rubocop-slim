@@ -19,7 +19,6 @@ jobs:
           - '4.0'
     steps:
     - uses: actions/checkout@v3
-    - run: bin/prepare-slimi
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
