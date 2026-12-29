@@ -33,6 +33,42 @@ RSpec.describe RuboCop::Slim::SlimSource do
     expect(correctable?(template, " \\\n  ", ' ')).to be(false)
   end
 
+  it 'allows a multiline key to be replaced with its escaped value' do
+    template = <<~SLIM
+      ruby:
+        h = { 'a
+        b': 1 }
+    SLIM
+    key = <<~RUBY.chomp
+      'a
+      b'
+    RUBY
+
+    expect(correctable?(template, key, '"a\nb"')).to be(true)
+  end
+
+  it 'restores the indentation of a literal when expanding a modifier' do
+    template = <<~SLIM
+      ruby:
+        x = 'a
+          b' if ok
+      = x
+    SLIM
+    fragment = <<~RUBY.chomp
+      x = 'a
+        b' if ok
+    RUBY
+    replacement = <<~RUBY.chomp
+      if ok
+          x = 'a
+        b'
+        end
+    RUBY
+
+    expect(correctable?(template, fragment, replacement)).to be(true)
+    expect(correctable?(template, fragment, replacement.sub('  b', '    b'))).to be(false)
+  end
+
   it 'allows multiline replacements inside a Ruby filter' do
     expect(correctable?("ruby:\n  foo a,\n  b\n", ",\n  ", ', ')).to be(true)
   end

@@ -19,6 +19,8 @@ module RuboCop
       # @return [String]
       attr_reader :code
 
+      attr_reader :literal_indentation
+
       # @return [RuboCop::Slim::SourceMap]
       attr_reader :source_map
 
@@ -36,6 +38,7 @@ module RuboCop
         @embedded_chunks = []
         @directives = []
         @insertions = []
+        @literal_indentation = LiteralIndentation.new
         @unsafe_tokens = []
         walk_children(parse_document(path))
         @chunks = @chunks.uniq.sort
@@ -88,7 +91,8 @@ module RuboCop
       def generate
         ruby = blanked_template
         insert_separators(ruby)
-        insertions = @insertions.each_with_index.sort_by { |(position, _), index| [position, index] }.map(&:first)
+        edits = @insertions + @literal_indentation.edits
+        insertions = edits.each_with_index.sort_by { |(position, _), index| [position, index] }.map(&:first)
         SourceMap.build(ruby, insertions)
       end
 
@@ -215,10 +219,12 @@ module RuboCop
       def walk_embedded_ruby(node)
         begin_ = node.content_location.start_character_offset
         end_ = trim_end(begin_, node.content_location.end_character_offset)
-        return if @template[begin_...end_].strip.empty?
+        source = @template[begin_...end_]
+        return if source.strip.empty?
 
         @chunks << [begin_, end_]
         @embedded_chunks << @chunks.last
+        @literal_indentation.collect(begin_, source)
       end
 
       def walk_ruby(node)

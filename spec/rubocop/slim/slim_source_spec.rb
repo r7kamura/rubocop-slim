@@ -231,6 +231,51 @@ RSpec.describe RuboCop::Slim::SlimSource do
     expect(autocorrect("div\n  ruby: x=1\n  = x\n")).to eq("div\n  ruby: x = 1\n  = x\n")
   end
 
+  it 'preserves the rendered key when correcting a multiline symbol' do
+    template = <<~SLIM
+      ruby:
+        h = { 'a
+        b': 1 }
+      = h.keys.first.to_s
+    SLIM
+
+    inspect_template(template, '-a')
+    expect(Slim::Template.new { File.read("#{directory}/dummy.slim") }.render).to eq("a\nb")
+  end
+
+  it 'maps offenses after the indentation of a nested multiline key' do
+    template = <<~SLIM
+      div
+        ruby:
+          h = { 'a
+            b': 1+2 }
+        = h.keys.first.to_s
+    SLIM
+
+    expect(inspect_template(template, '-a', '--only', 'Layout/SpaceAroundOperators')).to eq(
+      ['4:12 Layout/SpaceAroundOperators']
+    )
+    expect(File.read("#{directory}/dummy.slim")).to eq(template.sub('1+2', '1 + 2'))
+  end
+
+  it 'extracts only the extra indentation in multiline literals' do
+    template = <<~SLIM
+      ruby:
+        pattern = /a
+          b/
+        text = %q(a
+      \tb)
+    SLIM
+
+    source = described_class.new(RuboCop::ProcessedSource.new(template, 3.3, 'dummy.slim'))
+    expect(source.raw_source).to include(<<~RUBY.chomp)
+      pattern = /a
+        b/
+        text = %q(a
+        b)
+    RUBY
+  end
+
   it 'reports syntax errors in inline Ruby' do
     expect(inspect_template("ruby: x = )\n")).to eq(['1:11 Lint/Syntax'])
   end

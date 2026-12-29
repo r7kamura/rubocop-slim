@@ -39,6 +39,7 @@ module RuboCop
         generator = RubyGenerator.new(template, path)
         generator.chunks == chunks &&
           generator.structure == @generator.structure &&
+          generator.literal_indentation.signature == @generator.literal_indentation.signature(replacements) &&
           valid_ruby?(generator.code)
       rescue ParseError
         false
@@ -61,9 +62,13 @@ module RuboCop
           if type == :wrap
             result.wrap(template_range, *contents)
           else
-            return nil unless template_range.size == range.size
+            text = contents.first
+            if template_range.source != range.source
+              text = @generator.literal_indentation.restore(template_range, text.to_s)
+              return nil unless text
+            end
 
-            result.replace(template_range, *contents)
+            result.replace(template_range, text)
           end
         end
         result
