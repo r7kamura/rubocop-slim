@@ -196,6 +196,8 @@ module RuboCop
       def walk_ruby(node)
         begin_ = node.content_location.start_character_offset
         end_ = trim_end(begin_, node.content_location.end_character_offset)
+        return if begin_ == end_ && node.is_a?(::Slimi::InterpolationNode)
+
         @chunks << [begin_, end_]
         @unsafe_tokens << '#' if ends_with_comment?(begin_, end_)
       end
