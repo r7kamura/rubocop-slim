@@ -235,6 +235,36 @@ RSpec.describe RuboCop::Slim::SlimSource do
     expect(inspect_template("ruby: x = )\n")).to eq(['1:11 Lint/Syntax'])
   end
 
+  it 'preserves literal text when the closing brace is on another line' do
+    template = <<~'SLIM'
+      p #{1+2
+        }
+    SLIM
+    expect(autocorrect(template, '--only', 'Layout/SpaceAroundOperators')).to eq(template)
+  end
+
+  it 'corrects complete interpolations inside multiline text' do
+    template = <<~'SLIM'
+      p #{1+2
+        日#{2+3} \#{3+4} #{{4+5}}}
+    SLIM
+    expect(autocorrect(template, '--only', 'Layout/SpaceAroundOperators')).to eq(<<~'SLIM')
+      p #{1+2
+        日#{2 + 3} \#{3+4} #{{4 + 5}}}
+    SLIM
+  end
+
+  it 'corrects multiline interpolations in quoted attributes' do
+    template = <<~'SLIM'
+      p title="#{1+2
+        }"
+    SLIM
+    expect(autocorrect(template, '--only', 'Layout/SpaceAroundOperators')).to eq(<<~'SLIM')
+      p title="#{1 + 2
+        }"
+    SLIM
+  end
+
   it 'preserves the BOM and multibyte text when correcting interpolations' do
     template = "\uFEFFp 日本語 \#{\"foo\"} 後 \#{\"bar\"}\n"
     expect(inspect_template(template)).to eq(['1:10 Style/StringLiterals', '1:21 Style/StringLiterals'])
