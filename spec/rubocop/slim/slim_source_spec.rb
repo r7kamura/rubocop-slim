@@ -85,6 +85,28 @@ RSpec.describe RuboCop::Slim::SlimSource do
     expect(Slim::Template.new { corrected }.render).to eq(Slim::Template.new { template }.render)
   end
 
+  it 'reports a conditional without splitting an attribute across lines' do
+    template = "p class=(ok ? 'x' : 'y' if flag)\n"
+    expect(inspect_template(template, '--only', 'Style/IfUnlessModifierOfIfUnless')).to eq(
+      ['1:25 Style/IfUnlessModifierOfIfUnless']
+    )
+    expect(autocorrect(template, '--only', 'Style/IfUnlessModifierOfIfUnless')).to eq(template)
+  end
+
+  it 'reports duplicate definitions and only corrects spaces before real semicolons' do
+    template = <<~SLIM
+      - foo ; bar
+      ruby:
+        def foo; end
+        def foo; end
+    SLIM
+    cops = 'Layout/SpaceBeforeSemicolon,Lint/DuplicateMethods'
+    expect(inspect_template(template, '--only', cops)).to eq(
+      ['1:6 Layout/SpaceBeforeSemicolon', '4:3 Lint/DuplicateMethods']
+    )
+    expect(autocorrect(template, '--only', cops)).to eq(template.sub('foo ;', 'foo;'))
+  end
+
   it 'reports offenses at their positions in the template' do
     expect(
       inspect_template(<<~SLIM)
