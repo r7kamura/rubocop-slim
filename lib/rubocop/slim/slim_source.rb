@@ -89,7 +89,8 @@ module RuboCop
         range,
         text
       )
-        range.source.include?("\n") || text.include?("\n")
+        range.source.include?("\n") || text.include?("\n") ||
+          (@template[range.end_pos] == "\n" && range.source.end_with?('\\') != text.end_with?('\\'))
       end
 
       # @return [Array<Array(Integer, Integer)>, nil] nil if any replacement is out of the chunks.

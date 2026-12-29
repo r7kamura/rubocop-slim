@@ -85,12 +85,45 @@ RSpec.describe RuboCop::Slim::SlimSource do
     expect(Slim::Template.new { corrected }.render).to eq(Slim::Template.new { template }.render)
   end
 
+  it 'preserves dynamic tag continuations when a custom exclusion enables the cop' do
+    File.open("#{directory}/.rubocop.yml", 'a') do |file|
+      file.write(<<~YAML)
+        Style/RedundantLineContinuation:
+          Exclude: [skip.slim]
+      YAML
+    end
+    template = <<~'SLIM'
+      *{ \
+        tag: 'div' \
+      }
+    SLIM
+    cop = 'Style/RedundantLineContinuation'
+    expect(inspect_template(template, '--only', cop)).not_to be_empty
+    corrected = autocorrect(template, '--only', cop)
+    expect(corrected).to eq(template)
+    expect(Slim::Template.new { corrected }.render).to eq('<div></div>')
+  end
+
   it 'reports a conditional without splitting an attribute across lines' do
     template = "p class=(ok ? 'x' : 'y' if flag)\n"
     expect(inspect_template(template, '--only', 'Style/IfUnlessModifierOfIfUnless')).to eq(
       ['1:25 Style/IfUnlessModifierOfIfUnless']
     )
     expect(autocorrect(template, '--only', 'Style/IfUnlessModifierOfIfUnless')).to eq(template)
+  end
+
+  it 'preserves Slim continuations without conflicting array spacing corrections' do
+    template = <<~'SLIM'
+      *{ \
+        tag: 'div' \
+      }
+      = foo([\
+        1, 2]\
+      )
+    SLIM
+    cops = 'Layout/LineContinuationSpacing,Layout/SpaceInsideArrayLiteralBrackets,Style/RedundantLineContinuation'
+    expect(inspect_template(template, '--only', cops)).to be_empty
+    expect(autocorrect(template, '--only', cops)).to eq(template)
   end
 
   it 'reports duplicate definitions and only corrects spaces before real semicolons' do
