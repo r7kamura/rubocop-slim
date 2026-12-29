@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'open3'
+require 'slim'
 require 'tmpdir'
 
 RSpec.describe RuboCop::Slim::SlimSource do
@@ -48,6 +49,40 @@ RSpec.describe RuboCop::Slim::SlimSource do
       chdir: directory
     )
     output.scan(%r{slim:(\d+:\d+): \w: (?:\[[\w ]+\] )?([\w/]+):}).map { |values| values.join(' ') }
+  end
+
+  it 'only corrects quotes that cannot become Slim whitespace markers' do
+    template = <<~SLIM
+      span ="("
+      span =")"
+      = "hi"
+    SLIM
+    expect(autocorrect(template, '--only', 'Style/StringLiterals')).to eq(<<~SLIM)
+      span ="("
+      span =")"
+      = 'hi'
+    SLIM
+  end
+
+  it 'preserves quotes next to tag whitespace markers while correcting standalone output' do
+    template = <<~SLIM
+      span =<"hi"
+      span =>"hi"
+      span ==<>"hi"
+      ="hi"
+      div
+        =<"hi"
+    SLIM
+    corrected = autocorrect(template, '--only', 'Style/StringLiterals')
+    expect(corrected).to eq(<<~SLIM)
+      span =<"hi"
+      span =>"hi"
+      span ==<>"hi"
+      ='hi'
+      div
+        =<'hi'
+    SLIM
+    expect(Slim::Template.new { corrected }.render).to eq(Slim::Template.new { template }.render)
   end
 
   it 'reports offenses at their positions in the template' do
