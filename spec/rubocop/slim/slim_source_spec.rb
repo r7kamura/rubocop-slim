@@ -90,6 +90,40 @@ RSpec.describe RuboCop::Slim::SlimSource do
     )
   end
 
+  it 'disables only the named cop on the output line and preserves the directive during autocorrection' do
+    template = <<~SLIM
+      = link_to "Home",root_path # rubocop:disable Style/StringLiterals
+      = link_to "About", about_path
+    SLIM
+    expect(inspect_template(template, '--only', 'Layout/SpaceAfterComma,Style/StringLiterals')).to eq(
+      [
+        '1:17 Layout/SpaceAfterComma',
+        '2:11 Style/StringLiterals'
+      ]
+    )
+    expect(autocorrect(template)).to eq(<<~SLIM)
+      = link_to "Home", root_path # rubocop:disable Style/StringLiterals
+      = link_to 'About', about_path
+    SLIM
+  end
+
+  it 'treats a directive inside an output string as text' do
+    expect(
+      inspect_template(<<~SLIM, '--only', 'Style/StringLiterals')
+        = "Home # rubocop:disable Style/StringLiterals"
+      SLIM
+    ).to eq(['1:3 Style/StringLiterals'])
+  end
+
+  it 'keeps the body of an output block enabled' do
+    expect(
+      inspect_template(<<~SLIM, '--only', 'Style/StringLiterals')
+        = wrapper("Home") do # rubocop:disable Style/StringLiterals
+          = "About"
+      SLIM
+    ).to eq(['2:5 Style/StringLiterals'])
+  end
+
   it 'respects directives in Ruby comments' do
     expect(
       inspect_template(<<~SLIM)
