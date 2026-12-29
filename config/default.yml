@@ -155,10 +155,6 @@ Layout/RescueEnsureAlignment:
   Exclude:
     - '**/*.slim'
 
-Layout/SpaceBeforeSemicolon:
-  Exclude:
-    - '**/*.slim'
-
 Layout/TrailingEmptyLines:
   Exclude:
     - '**/*.slim'
