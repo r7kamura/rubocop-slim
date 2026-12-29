@@ -92,13 +92,14 @@ module RuboCop
 
       def insert_end(index)
         chunk = @chunks.drop(index).max_by(&:last)
-        @insertions << [chunk.last, requires_line_break?(*chunk) ? "\nend" : '; end']
+        @insertions << [chunk.last, requires_line_break?(chunk) ? "\nend" : '; end']
       end
 
       def insert_separators(ruby)
         inserted = @insertions.to_h
-        @chunks.each do |begin_, end_|
-          next if inserted.key?(end_) || requires_line_break?(begin_, end_)
+        @chunks.each do |chunk|
+          end_ = chunk.last
+          next if inserted.key?(end_) || requires_line_break?(chunk)
 
           if ruby[end_] == ' '
             ruby[end_] = ';'
@@ -119,14 +120,12 @@ module RuboCop
         result.document
       end
 
-      def requires_line_break?(
-        begin_,
-        end_
-      )
-        return true if ends_with_comment?(begin_, end_)
-        return false unless embedded_chunk?([begin_, end_])
+      def requires_line_break?(chunk)
+        return true if ends_with_comment?(*chunk)
+        return false if @embedded_chunks.empty?
+        return false unless embedded_chunk?(chunk)
 
-        source = @template[begin_...end_]
+        source = @template[chunk.first...chunk.last]
         source.include?('<<') && ::Prism.lex(source).value.any? do |token, _|
           token.type == :HEREDOC_END && token.location.end_offset == source.bytesize
         end
