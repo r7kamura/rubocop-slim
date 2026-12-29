@@ -158,6 +158,29 @@ RSpec.describe RuboCop::Slim::SlimSource do
     )
   end
 
+  it 'preserves a heredoc terminator at the end of a ruby: filter' do
+    template = <<~SLIM
+      ruby:
+        x = <<~X
+          a
+        X
+    SLIM
+
+    expect(inspect_template(template, '--only', 'Lint/Syntax')).to be_empty
+  end
+
+  it 'closes a conditional after a heredoc on a separate line' do
+    template = <<~SLIM
+      - if ok
+        ruby:
+          x = <<~X
+            a
+          X
+    SLIM
+
+    expect(inspect_template(template, '--only', 'Lint/Syntax')).to be_empty
+  end
+
   it 'reports offenses in inline Ruby at their template positions' do
     expect(inspect_template("ruby: x=1\n")).to eq(['1:7 Lint/UselessAssignment', '1:8 Layout/SpaceAroundOperators'])
   end
