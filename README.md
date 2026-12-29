@@ -58,7 +58,7 @@ Run `bundle exec rubocop -a app/views/posts/index.html.slim` to correct both off
 
 ### Disabling cops
 
-Write RuboCop directives in Slim comments (`/ ...`).
+Use Slim comments (`/ ...`) for directives that work with both Slim and Slimi.
 
 For the next statement (RuboCop 1.90 or later):
 
@@ -76,11 +76,16 @@ For a range of lines:
 / rubocop:enable Style/StringLiterals
 ```
 
-Do not write them in Ruby comments at the end of output lines. RuboCop accepts them, but Slim raises a syntax error when rendering the template:
+If you render templates with Slimi 1.0.0, you can also disable a cop in a Ruby comment at the end of an output line.
+Only the first line skips `Style/StringLiterals`. Other cops still check both lines.
 
 ```slim
 = link_to "Home", root_path # rubocop:disable Style/StringLiterals
+= link_to "About", about_path
 ```
+
+Slim 5.2.2 raises a `SyntaxError` when rendering the first line, even though RuboCop accepts it.
+For compatibility with Slim, rubocop-slim prevents `--disable-uncorrectable` from adding trailing comments to output lines.
 
 ## Related projects
 
