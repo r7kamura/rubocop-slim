@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    rubocop-slim (0.5.0)
+    rubocop-slim (0.6.0)
       lint_roller (>= 1.1)
       rubocop (>= 1.72.1)
       slimi (~> 1.0)
