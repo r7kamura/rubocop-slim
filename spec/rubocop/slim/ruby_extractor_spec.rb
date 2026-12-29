@@ -121,6 +121,20 @@ RSpec.describe RuboCop::Slim::RubyExtractor do
       RUBY
     end
 
+    context 'with empty and whitespace-only interpolations' do
+      let(:source) do
+        <<~'SLIM'
+          p #{1} text #{}
+          p #{ } #{2}
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+          1;
+               2;
+      RUBY
+    end
+
     context 'with guarded pattern matching' do
       let(:source) do
         <<~SLIM
