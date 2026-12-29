@@ -40,7 +40,7 @@ module RuboCop
         generator.chunks == chunks &&
           generator.structure == @generator.structure &&
           valid_ruby?(generator.code)
-      rescue ::Slimi::Errors::BaseError, ::Temple::FilterError
+      rescue ParseError
         false
       end
 
@@ -90,6 +90,7 @@ module RuboCop
         edits = replacements.map do |range, text|
           chunk = @generator.chunks.find { |begin_, end_| begin_ <= range.begin_pos && range.end_pos <= end_ }
           return nil unless chunk
+          return nil if range.source.include?("\n") && !@generator.embedded_chunk?(chunk)
 
           [chunk, text.to_s.length - range.size]
         end
