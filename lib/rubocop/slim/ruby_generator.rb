@@ -168,7 +168,7 @@ module RuboCop
         end_ = trim_end(begin_, node.content_location.end_character_offset)
         return if @template[begin_...end_].strip.empty?
 
-        @chunks << [(@template.rindex("\n", begin_ - 1) || -1) + 1, end_]
+        @chunks << [begin_, end_]
         @embedded_chunks << @chunks.last
       end
 

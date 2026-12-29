@@ -68,6 +68,18 @@ RSpec.describe RuboCop::Slim::SlimSource do
     )
   end
 
+  it 'reports offenses in inline Ruby at their template positions' do
+    expect(inspect_template("ruby: x=1\n")).to eq(['1:7 Lint/UselessAssignment', '1:8 Layout/SpaceAroundOperators'])
+  end
+
+  it 'preserves the prefix and indentation when correcting inline Ruby' do
+    expect(autocorrect("div\n  ruby: x=1\n  = x\n")).to eq("div\n  ruby: x = 1\n  = x\n")
+  end
+
+  it 'reports syntax errors in inline Ruby' do
+    expect(inspect_template("ruby: x = )\n")).to eq(['1:11 Lint/Syntax'])
+  end
+
   it 'preserves the BOM and multibyte text when correcting interpolations' do
     template = "\uFEFFp 日本語 \#{\"foo\"} 後 \#{\"bar\"}\n"
     expect(inspect_template(template)).to eq(['1:10 Style/StringLiterals', '1:21 Style/StringLiterals'])
