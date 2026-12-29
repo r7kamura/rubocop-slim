@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'open3'
+require 'slim'
 require 'tmpdir'
 
 RSpec.describe RuboCop::Slim::SlimSource do
@@ -61,6 +62,46 @@ RSpec.describe RuboCop::Slim::SlimSource do
       span =")"
       = 'hi'
     SLIM
+  end
+
+  it 'preserves quotes next to tag whitespace markers while correcting standalone output' do
+    template = <<~SLIM
+      span =<"hi"
+      span =>"hi"
+      span ==<>"hi"
+      ="hi"
+      div
+        =<"hi"
+    SLIM
+    corrected = autocorrect(template, '--only', 'Style/StringLiterals')
+    expect(corrected).to eq(<<~SLIM)
+      span =<"hi"
+      span =>"hi"
+      span ==<>"hi"
+      ='hi'
+      div
+        =<'hi'
+    SLIM
+    expect(Slim::Template.new { corrected }.render).to eq(Slim::Template.new { template }.render)
+  end
+
+  it 'preserves dynamic tag continuations when a custom exclusion enables the cop' do
+    File.open("#{directory}/.rubocop.yml", 'a') do |file|
+      file.write(<<~YAML)
+        Style/RedundantLineContinuation:
+          Exclude: [skip.slim]
+      YAML
+    end
+    template = <<~'SLIM'
+      *{ \
+        tag: 'div' \
+      }
+    SLIM
+    cop = 'Style/RedundantLineContinuation'
+    expect(inspect_template(template, '--only', cop)).not_to be_empty
+    corrected = autocorrect(template, '--only', cop)
+    expect(corrected).to eq(template)
+    expect(Slim::Template.new { corrected }.render).to eq('<div></div>')
   end
 
   it 'reports a conditional without splitting an attribute across lines' do

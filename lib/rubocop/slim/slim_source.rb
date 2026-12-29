@@ -85,12 +85,20 @@ module RuboCop
 
       private
 
+      def changes_line_break?(
+        range,
+        text
+      )
+        range.source.include?("\n") || text.include?("\n") ||
+          (@template[range.end_pos] == "\n" && range.source.end_with?('\\') != text.end_with?('\\'))
+      end
+
       # @return [Array<Array(Integer, Integer)>, nil] nil if any replacement is out of the chunks.
       def chunks_after(replacements)
         edits = replacements.map do |range, text|
           chunk = @generator.chunks.find { |begin_, end_| begin_ <= range.begin_pos && range.end_pos <= end_ }
           return nil unless chunk
-          return nil if !@generator.embedded_chunk?(chunk) && (range.source.include?("\n") || text.to_s.include?("\n"))
+          return nil if !@generator.embedded_chunk?(chunk) && changes_line_break?(range, text.to_s)
 
           [chunk, text.to_s.length - range.size]
         end

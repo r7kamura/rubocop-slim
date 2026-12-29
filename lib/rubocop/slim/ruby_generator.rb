@@ -119,6 +119,15 @@ module RuboCop
         result.document
       end
 
+      def tag_whitespace_marker?(node)
+        marker = node.whitespace_control_location || node.operator_location
+        return false unless @template[marker.end_character_offset] == "'"
+
+        operator = node.operator_location
+        column = operator.start_character_column
+        @template[operator.start_character_offset - column, column].match?(/\S/)
+      end
+
       def trim_end(
         begin_,
         end_
@@ -186,7 +195,7 @@ module RuboCop
         @chunks << [begin_, end_]
         if node.is_a?(::Slimi::OutputNode)
           @unsafe_tokens << '#' if ends_with_comment?(begin_, end_)
-          @unsafe_tokens << "'" if @template[begin_ - 1] == '=' && @template[begin_] == "'"
+          @unsafe_tokens << "'" if tag_whitespace_marker?(node)
         end
         code = insert_do(node)
         walk_children(node)
