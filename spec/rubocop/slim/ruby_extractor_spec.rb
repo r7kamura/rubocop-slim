@@ -135,6 +135,108 @@ RSpec.describe RuboCop::Slim::RubyExtractor do
       RUBY
     end
 
+    context 'with guarded pattern matching' do
+      let(:source) do
+        <<~SLIM
+          - case value
+          - in Integer if value > 0
+            = value
+          - in String
+          - else
+            = fallback
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        case value;
+        in Integer if value > 0;
+          value;
+        in String;
+        else;
+          fallback; end
+      RUBY
+    end
+
+    context 'with an empty final pattern branch' do
+      let(:source) do
+        <<~SLIM
+          - case value
+          - in Integer
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        case value;
+        in Integer; end
+      RUBY
+    end
+
+    context 'with only Slim comments under an assignment' do
+      let(:source) do
+        <<~SLIM
+          - count = 1
+            / first
+            / second
+          = count
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        count = 1;
+
+
+        count;
+      RUBY
+    end
+
+    context 'with a Slim comment under an output expression' do
+      let(:source) do
+        <<~SLIM
+          = title
+            / note
+          = body
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        title;
+
+        body;
+      RUBY
+    end
+
+    context 'with an explicit block containing only a Slim comment' do
+      let(:source) do
+        <<~SLIM
+          = panel do
+            / note
+          = body
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        panel do; end
+
+        body;
+      RUBY
+    end
+
+    context 'with an implicit block containing a Slim comment and content' do
+      let(:source) do
+        <<~SLIM
+          - items.each
+            / note
+            = title
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        items.each do
+
+          title; end
+      RUBY
+    end
+
     context 'with attributes and interpolations' do
       let(:source) do
         <<~SLIM

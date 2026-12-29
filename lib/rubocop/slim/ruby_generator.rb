@@ -6,12 +6,12 @@ require 'slimi'
 module RuboCop
   module Slim
     class RubyGenerator
-      BLOCK_REGEXP = /\A(if|begin|unless|else|elsif|when|rescue|ensure)\b|\bdo\s*(\|[^|]*\|)?\s*$/
-      BRANCH_REGEXP = /\A(else|elsif|when|rescue|ensure)\b/
+      BLOCK_REGEXP = /\A(if|begin|unless|else|elsif|in|when|rescue|ensure)\b|\bdo\s*(\|[^|]*\|)?\s*$/
+      BRANCH_REGEXP = /\A(else|elsif|in|when|rescue|ensure)\b/
       DIRECTIVE_REGEXP = /\A\s*rubocop:/
       INLINE_INTERPOLATION_REGEXP = /(?<!\\)#(?<braces>\{(?:[^{}\r\n]++|\g<braces>)*\})/
       OUTPUT_BLOCK_REGEXP = /\A(if|unless)\b|\bdo\s*(\|[^|]*\|)?\s*$/
-      WITHOUT_DO_REGEXP = /(\A(if|unless|else|elsif|when|begin|rescue|ensure|case)\b)|\bdo\s*(\|[^|]*\|\s*)?\Z/
+      WITHOUT_DO_REGEXP = /(\A(if|unless|else|elsif|in|when|begin|rescue|ensure|case)\b)|\bdo\s*(\|[^|]*\|\s*)?\Z/
 
       # @return [Array<Array(Integer, Integer)>] Positions of Ruby in the template.
       attr_reader :chunks
@@ -62,7 +62,7 @@ module RuboCop
       end
 
       def empty_body?(node)
-        node.body.empty?
+        node.body.all? { |child| child.is_a?(::Slimi::SlimCommentNode) }
       end
 
       def ends_with_comment?(
