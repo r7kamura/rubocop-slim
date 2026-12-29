@@ -9,6 +9,7 @@ module RuboCop
       BLOCK_REGEXP = /\A(if|begin|unless|else|elsif|when|rescue|ensure)\b|\bdo\s*(\|[^|]*\|)?\s*$/
       BRANCH_REGEXP = /\A(else|elsif|when|rescue|ensure)\b/
       DIRECTIVE_REGEXP = /\A\s*rubocop:/
+      INLINE_INTERPOLATION_REGEXP = /(?<!\\)#(?<braces>\{(?:[^{}\r\n]++|\g<braces>)*\})/
       OUTPUT_BLOCK_REGEXP = /\A(if|unless)\b|\bdo\s*(\|[^|]*\|)?\s*$/
       WITHOUT_DO_REGEXP = /(\A(if|unless|else|elsif|when|begin|rescue|ensure|case)\b)|\bdo\s*(\|[^|]*\|\s*)?\Z/
 
@@ -120,6 +121,18 @@ module RuboCop
         result.document
       end
 
+      def register_expression(
+        begin_,
+        end_,
+        interpolation: true
+      )
+        end_ = trim_end(begin_, end_)
+        return if interpolation && begin_ == end_
+
+        @chunks << [begin_, end_]
+        @unsafe_tokens << '#' if ends_with_comment?(begin_, end_)
+      end
+
       def requires_line_break?(chunk)
         return true if ends_with_comment?(*chunk)
         return false if @embedded_chunks.empty?
@@ -154,6 +167,8 @@ module RuboCop
           walk_embedded_ruby(node)
         when ::Slimi::ControlNode, ::Slimi::OutputNode
           walk_script(node)
+        when ::Slimi::InterpolatedTextNode
+          walk_text(node)
         when ::Slimi::RubyNode
           walk_ruby(node)
         else
@@ -194,12 +209,11 @@ module RuboCop
       end
 
       def walk_ruby(node)
-        begin_ = node.content_location.start_character_offset
-        end_ = trim_end(begin_, node.content_location.end_character_offset)
-        return if begin_ == end_ && node.is_a?(::Slimi::InterpolationNode)
-
-        @chunks << [begin_, end_]
-        @unsafe_tokens << '#' if ends_with_comment?(begin_, end_)
+        register_expression(
+          node.content_location.start_character_offset,
+          node.content_location.end_character_offset,
+          interpolation: node.is_a?(::Slimi::InterpolationNode)
+        )
       end
 
       def walk_script(node)
@@ -214,6 +228,27 @@ module RuboCop
         code = insert_do(node)
         walk_children(node)
         insert_end(index) if node.is_a?(::Slimi::OutputNode) && code.match?(OUTPUT_BLOCK_REGEXP)
+      end
+
+      def walk_text(node)
+        node.each_child do |part|
+          next unless part.is_a?(::Slimi::InterpolationNode)
+
+          if part.location.start_line == part.location.end_line
+            walk_ruby(part)
+          else
+            walk_text_lines(part)
+          end
+        end
+      end
+
+      def walk_text_lines(node)
+        offset = node.location.start_character_offset
+        node.slice.scan(INLINE_INTERPOLATION_REGEXP) do
+          match = Regexp.last_match
+          width = match[:braces].start_with?('{{') && match[:braces].end_with?('}}') ? 2 : 1
+          register_expression(offset + match.begin(:braces) + width, offset + match.end(:braces) - width)
+        end
       end
     end
   end
