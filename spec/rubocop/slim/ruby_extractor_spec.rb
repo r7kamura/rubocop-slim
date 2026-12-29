@@ -135,6 +135,22 @@ RSpec.describe RuboCop::Slim::RubyExtractor do
       RUBY
     end
 
+    context 'with a backslash at the end of a Ruby comment' do
+      let(:source) do
+        <<~'SLIM'
+          ruby:
+            puts # \
+          = value
+        SLIM
+      end
+
+      it_behaves_like 'generates', <<-'RUBY'
+
+        puts # \
+        value;
+      RUBY
+    end
+
     context 'with `ruby:` block' do
       let(:source) do
         <<~SLIM

@@ -181,6 +181,48 @@ RSpec.describe RuboCop::Slim::SlimSource do
     expect(inspect_template(template, '--only', 'Lint/Syntax')).to be_empty
   end
 
+  it 'closes a conditional after a comment following a multiline string' do
+    template = <<~SLIM
+      - if ok
+        ruby:
+          title = 'first
+          last' # café
+    SLIM
+
+    expect(inspect_template(template, '--only', 'Lint/Syntax')).to be_empty
+  end
+
+  it 'recognizes a trailing comment on a comma continuation' do
+    template = <<~SLIM
+      - if ok
+        - title = 'first,
+          last' # note
+    SLIM
+
+    expect(inspect_template(template, '--only', 'Lint/Syntax')).to be_empty
+  end
+
+  it 'separates a continued ruby: line from the following expression' do
+    template = <<~'SLIM'
+      ruby:
+        puts \
+      = 1+2
+    SLIM
+
+    expect(inspect_template(template, '--only', 'Layout/SpaceAroundOperators')).to eq(
+      ['3:4 Layout/SpaceAroundOperators']
+    )
+  end
+
+  it 'terminates a continued ruby: line at the end of the template' do
+    template = <<~'SLIM'
+      ruby:
+        puts \
+    SLIM
+
+    expect(inspect_template(template.chomp, '--only', 'Lint/Syntax')).to be_empty
+  end
+
   it 'reports offenses in inline Ruby at their template positions' do
     expect(inspect_template("ruby: x=1\n")).to eq(['1:7 Lint/UselessAssignment', '1:8 Layout/SpaceAroundOperators'])
   end

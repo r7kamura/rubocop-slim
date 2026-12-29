@@ -65,12 +65,23 @@ module RuboCop
       end
 
       def ends_with_comment?(
-        begin_,
-        end_
+        chunk,
+        source = @template[chunk.first...chunk.last]
       )
-        line = @template[begin_...end_].lines.last.to_s
-        line.include?('#') &&
-          ::Prism.parse_comments(line).any? { |comment| comment.location.end_offset == line.bytesize }
+        return false unless source.include?('#') && source.match?(/#[^#\n]*\z/)
+
+        @trailing_comments ||= {}
+        @trailing_comments.fetch(chunk) do
+          @trailing_comments[chunk] = ::Prism.parse_comments(source).any? do |comment|
+            comment.location.end_offset == source.bytesize
+          end
+        end
+      end
+
+      def ends_with_heredoc?(source)
+        source.include?('<<') && ::Prism.lex(source).value.any? do |token, _|
+          token.type == :HEREDOC_END && token.location.end_offset == source.bytesize
+        end
       end
 
       def generate
@@ -86,25 +97,29 @@ module RuboCop
         return code if code.match?(WITHOUT_DO_REGEXP) || empty_body?(node)
 
         chunk = @chunks.last
-        @insertions << [chunk.last, ' do'] unless ends_with_comment?(*chunk)
+        @insertions << [chunk.last, ' do'] unless ends_with_comment?(chunk)
         "#{code} do"
       end
 
       def insert_end(index)
         chunk = @chunks.drop(index).max_by(&:last)
-        @insertions << [chunk.last, requires_line_break?(chunk) ? "\nend" : '; end']
+        separator = separator_for(chunk)
+        @insertions << [chunk.last, separator ? "#{separator} end" : "\nend"]
       end
 
       def insert_separators(ruby)
         inserted = @insertions.to_h
         @chunks.each do |chunk|
           end_ = chunk.last
-          next if inserted.key?(end_) || requires_line_break?(chunk)
+          next if inserted.key?(end_)
 
-          if ruby[end_] == ' '
+          separator = separator_for(chunk)
+          next unless separator
+
+          if separator == ';' && ruby[end_] == ' '
             ruby[end_] = ';'
           else
-            @insertions << [end_, ';']
+            @insertions << [end_, separator]
           end
         end
       end
@@ -120,15 +135,13 @@ module RuboCop
         result.document
       end
 
-      def requires_line_break?(chunk)
-        return true if ends_with_comment?(*chunk)
-        return false if @embedded_chunks.empty?
-        return false unless embedded_chunk?(chunk)
-
+      def separator_for(chunk)
         source = @template[chunk.first...chunk.last]
-        source.include?('<<') && ::Prism.lex(source).value.any? do |token, _|
-          token.type == :HEREDOC_END && token.location.end_offset == source.bytesize
-        end
+        return if ends_with_comment?(chunk, source)
+        return ';' unless embedded_chunk?(chunk)
+        return if ends_with_heredoc?(source)
+
+        source.end_with?('\\') ? "\n;" : ';'
       end
 
       def tag_whitespace_marker?(node)
@@ -197,7 +210,7 @@ module RuboCop
         begin_ = node.content_location.start_character_offset
         end_ = trim_end(begin_, node.content_location.end_character_offset)
         @chunks << [begin_, end_]
-        @unsafe_tokens << '#' if ends_with_comment?(begin_, end_)
+        @unsafe_tokens << '#' if ends_with_comment?(@chunks.last)
       end
 
       def walk_script(node)
@@ -206,7 +219,7 @@ module RuboCop
         index = @chunks.length
         @chunks << [begin_, end_]
         if node.is_a?(::Slimi::OutputNode)
-          @unsafe_tokens << '#' if ends_with_comment?(begin_, end_)
+          @unsafe_tokens << '#' if ends_with_comment?(@chunks.last)
           @unsafe_tokens << "'" if tag_whitespace_marker?(node)
         end
         code = insert_do(node)
