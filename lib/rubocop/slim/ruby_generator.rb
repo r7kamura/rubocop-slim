@@ -21,7 +21,7 @@ module RuboCop
       # @return [RuboCop::Slim::SourceMap]
       attr_reader :source_map
 
-      # @return [Array<String>] Inserted keywords, and `#` for comments that break the rendering.
+      # @return [Array<String>] Inserted keywords, and tokens that affect Slim rendering.
       attr_reader :structure
 
       # @param [String] template
@@ -35,10 +35,10 @@ module RuboCop
         @embedded_chunks = []
         @directives = []
         @insertions = []
-        @unsafe_comments = []
+        @unsafe_tokens = []
         walk_children(parse_document(path))
         @chunks = @chunks.uniq.sort
-        @structure = @insertions.map { |_, text| text[/\w+/] } + @unsafe_comments
+        @structure = @insertions.map { |_, text| text[/\w+/] } + @unsafe_tokens
         @code, @source_map = generate
       end
 
@@ -176,7 +176,7 @@ module RuboCop
         begin_ = node.content_location.start_character_offset
         end_ = trim_end(begin_, node.content_location.end_character_offset)
         @chunks << [begin_, end_]
-        @unsafe_comments << '#' if ends_with_comment?(begin_, end_)
+        @unsafe_tokens << '#' if ends_with_comment?(begin_, end_)
       end
 
       def walk_script(node)
@@ -184,7 +184,10 @@ module RuboCop
         end_ = trim_end(begin_, node.content_location.end_character_offset)
         index = @chunks.length
         @chunks << [begin_, end_]
-        @unsafe_comments << '#' if node.is_a?(::Slimi::OutputNode) && ends_with_comment?(begin_, end_)
+        if node.is_a?(::Slimi::OutputNode)
+          @unsafe_tokens << '#' if ends_with_comment?(begin_, end_)
+          @unsafe_tokens << "'" if @template[begin_ - 1] == '=' && @template[begin_] == "'"
+        end
         code = insert_do(node)
         walk_children(node)
         insert_end(index) if node.is_a?(::Slimi::OutputNode) && code.match?(OUTPUT_BLOCK_REGEXP)

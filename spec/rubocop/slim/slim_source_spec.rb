@@ -50,6 +50,55 @@ RSpec.describe RuboCop::Slim::SlimSource do
     output.scan(%r{slim:(\d+:\d+): \w: (?:\[[\w ]+\] )?([\w/]+):}).map { |values| values.join(' ') }
   end
 
+  it 'only corrects quotes that cannot become Slim whitespace markers' do
+    template = <<~SLIM
+      span ="("
+      span =")"
+      = "hi"
+    SLIM
+    expect(autocorrect(template, '--only', 'Style/StringLiterals')).to eq(<<~SLIM)
+      span ="("
+      span =")"
+      = 'hi'
+    SLIM
+  end
+
+  it 'reports a conditional without splitting an attribute across lines' do
+    template = "p class=(ok ? 'x' : 'y' if flag)\n"
+    expect(inspect_template(template, '--only', 'Style/IfUnlessModifierOfIfUnless')).to eq(
+      ['1:25 Style/IfUnlessModifierOfIfUnless']
+    )
+    expect(autocorrect(template, '--only', 'Style/IfUnlessModifierOfIfUnless')).to eq(template)
+  end
+
+  it 'preserves Slim continuations without conflicting array spacing corrections' do
+    template = <<~'SLIM'
+      *{ \
+        tag: 'div' \
+      }
+      = foo([\
+        1, 2]\
+      )
+    SLIM
+    cops = 'Layout/LineContinuationSpacing,Layout/SpaceInsideArrayLiteralBrackets,Style/RedundantLineContinuation'
+    expect(inspect_template(template, '--only', cops)).to be_empty
+    expect(autocorrect(template, '--only', cops)).to eq(template)
+  end
+
+  it 'reports duplicate definitions and only corrects spaces before real semicolons' do
+    template = <<~SLIM
+      - foo ; bar
+      ruby:
+        def foo; end
+        def foo; end
+    SLIM
+    cops = 'Layout/SpaceBeforeSemicolon,Lint/DuplicateMethods'
+    expect(inspect_template(template, '--only', cops)).to eq(
+      ['1:6 Layout/SpaceBeforeSemicolon', '4:3 Lint/DuplicateMethods']
+    )
+    expect(autocorrect(template, '--only', cops)).to eq(template.sub('foo ;', 'foo;'))
+  end
+
   it 'reports offenses at their positions in the template' do
     expect(
       inspect_template(<<~SLIM)

@@ -107,6 +107,10 @@ Layout/LeadingEmptyLines:
   Exclude:
     - '**/*.slim'
 
+Layout/LineContinuationSpacing:
+  Exclude:
+    - '**/*.slim'
+
 Layout/LineEndStringConcatenationIndentation:
   Exclude:
     - '**/*.slim'
@@ -155,10 +159,6 @@ Layout/RescueEnsureAlignment:
   Exclude:
     - '**/*.slim'
 
-Layout/SpaceBeforeSemicolon:
-  Exclude:
-    - '**/*.slim'
-
 Layout/TrailingEmptyLines:
   Exclude:
     - '**/*.slim'
@@ -168,10 +168,6 @@ Layout/TrailingWhitespace:
     - '**/*.slim'
 
 Lint/DuplicateBranch:
-  Exclude:
-    - '**/*.slim'
-
-Lint/DuplicateMethods:
   Exclude:
     - '**/*.slim'
 
@@ -280,6 +276,10 @@ Style/ParallelAssignment:
     - '**/*.slim'
 
 Style/RedundantCondition:
+  Exclude:
+    - '**/*.slim'
+
+Style/RedundantLineContinuation:
   Exclude:
     - '**/*.slim'
 
