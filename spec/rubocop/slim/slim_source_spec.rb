@@ -558,4 +558,101 @@ RSpec.describe RuboCop::Slim::SlimSource do
     template = "div\r\n    p a\r\n  = \"b\"\r\n"
     expect(autocorrect(template, '--disable-uncorrectable')).to eq(template)
   end
+
+  it 'ignores spacing and blank lines that belong to the template' do
+    template = "p Hello  \np  Hello\n\np a\n- items.each do |item|\n\n  = item\n"
+    expect(inspect_template(template)).to eq([])
+  end
+
+  it 'reports spacing offenses in Ruby without changing neighboring HTML' do
+    template = "p Hello  \n= foo  +  1\n"
+    cops = 'Layout/ExtraSpacing,Layout/TrailingWhitespace'
+    expect(inspect_template(template, '--only', cops)).to eq(
+      ['2:6 Layout/ExtraSpacing', '2:9 Layout/ExtraSpacing']
+    )
+    expect(autocorrect(template, '--only', cops)).to eq("p Hello  \n= foo + 1\n")
+  end
+
+  it 'reports trailing whitespace after Ruby and extra blank lines in a ruby filter' do
+    template = [
+      "= foo  \n",
+      "ruby:\n",
+      "  foo  +  1\n",
+      "  bar = 1  \n",
+      "\n",
+      "\n",
+      "  baz = 2\n",
+      "  items.each do |item|\n",
+      "\n",
+      "    puts item\n",
+      "  end\n"
+    ].join
+    cops = [
+      'Layout/TrailingWhitespace',
+      'Layout/EmptyLines',
+      'Layout/EmptyLinesAroundBlockBody',
+      'Layout/ExtraSpacing'
+    ].join(',')
+    expect(inspect_template(template, '--only', cops)).to eq(
+      [
+        '1:7 Layout/TrailingWhitespace',
+        '3:6 Layout/ExtraSpacing',
+        '3:9 Layout/ExtraSpacing',
+        '4:10 Layout/TrailingWhitespace',
+        '6:1 Layout/EmptyLines',
+        '9:1 Layout/EmptyLinesAroundBlockBody'
+      ]
+    )
+  end
+
+  it 'reports array and parenthesis layout in Ruby and keeps the template valid' do
+    template = <<~SLIM
+      = [1,
+          2]
+      = foo(1,
+        )
+    SLIM
+    cops = 'Layout/ArrayAlignment,Layout/ClosingParenthesisIndentation'
+    expect(inspect_template(template, '--only', cops)).to eq(
+      ['2:5 Layout/ArrayAlignment', '4:3 Layout/ClosingParenthesisIndentation']
+    )
+    expect(autocorrect(template, '--only', cops)).to eq(<<~SLIM)
+      = [1,
+         2]
+      = foo(1,
+           )
+    SLIM
+  end
+
+  it 'reports a mis-indented hash brace in a ruby filter' do
+    template = <<~SLIM
+      ruby:
+        foo = { a: 1,
+          b: 2
+          }
+    SLIM
+    expect(inspect_template(template, '--only', 'Layout/MultilineHashBraceLayout')).to eq(
+      ['4:5 Layout/MultilineHashBraceLayout']
+    )
+    expect(autocorrect(template, '--only', 'Layout/MultilineHashBraceLayout')).to eq(<<~SLIM)
+      ruby:
+        foo = { a: 1,
+          b: 2}
+    SLIM
+  end
+
+  it 'reports an empty template' do
+    expect(inspect_template('', '--only', 'Lint/EmptyFile')).to eq(['1:1 Lint/EmptyFile'])
+  end
+
+  it 'keeps RuboCop directives in Slim comments effective' do
+    expect(
+      inspect_template(<<~SLIM, '--only', 'Layout/ExtraSpacing,Layout/CommentIndentation')
+        / rubocop:disable Layout/ExtraSpacing
+        = foo + 1
+        / rubocop:enable Layout/ExtraSpacing
+        = bar  +  1
+      SLIM
+    ).to eq(['4:6 Layout/ExtraSpacing', '4:9 Layout/ExtraSpacing'])
+  end
 end

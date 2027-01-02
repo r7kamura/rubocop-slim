@@ -46,6 +46,11 @@ module RuboCop
         @code, @source_map = generate
       end
 
+      # @return [Array<Array(Integer, Integer)>] Positions of RuboCop directives in the template.
+      def directive_ranges
+        @directives.map { |begin_, text| [begin_, begin_ + text.length + 1] }
+      end
+
       def embedded_chunk?(chunk)
         @embedded_chunks.include?(chunk)
       end
