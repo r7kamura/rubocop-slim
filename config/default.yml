@@ -11,19 +11,11 @@ Layout/ArgumentAlignment:
   Exclude:
     - '**/*.slim'
 
-Layout/ArrayAlignment:
-  Exclude:
-    - '**/*.slim'
-
 Layout/BlockAlignment:
   Exclude:
     - '**/*.slim'
 
 Layout/CaseIndentation:
-  Exclude:
-    - '**/*.slim'
-
-Layout/ClosingParenthesisIndentation:
   Exclude:
     - '**/*.slim'
 
@@ -39,23 +31,11 @@ Layout/EmptyLineAfterGuardClause:
   Exclude:
     - '**/*.slim'
 
-Layout/EmptyLines:
-  Exclude:
-    - '**/*.slim'
-
 Layout/EmptyLinesAroundAttributeAccessor:
   Exclude:
     - '**/*.slim'
 
-Layout/EmptyLinesAroundBlockBody:
-  Exclude:
-    - '**/*.slim'
-
 Layout/EndAlignment:
-  Exclude:
-    - '**/*.slim'
-
-Layout/ExtraSpacing:
   Exclude:
     - '**/*.slim'
 
@@ -131,10 +111,6 @@ Layout/MultilineBlockLayout:
   Exclude:
     - '**/*.slim'
 
-Layout/MultilineHashBraceLayout:
-  Exclude:
-    - '**/*.slim'
-
 Layout/MultilineMethodCallBraceLayout:
   Exclude:
     - '**/*.slim'
@@ -163,10 +139,6 @@ Layout/TrailingEmptyLines:
   Exclude:
     - '**/*.slim'
 
-Layout/TrailingWhitespace:
-  Exclude:
-    - '**/*.slim'
-
 Lint/DuplicateBranch:
   Exclude:
     - '**/*.slim'
@@ -180,10 +152,6 @@ Lint/EmptyConditionalBody:
     - '**/*.slim'
 
 Lint/EmptyEnsure:
-  Exclude:
-    - '**/*.slim'
-
-Lint/EmptyFile:
   Exclude:
     - '**/*.slim'
 
